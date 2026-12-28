@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Religions</title>
+<style>
+  :root{--bg:#07080d;--card:rgba(255,255,255,.04);--line:rgba(212,175,55,.22);--text:#f3eee0;--mute:#a79f88;--gold:#d4af37;--gold2:#f6e27a;--gold3:#9a7b1c}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 20px 40px;color:var(--text);min-height:100vh;
+    font-family:"Segoe UI","Noto Sans Arabic","Noto Sans Hebrew","Noto Sans SC","PingFang SC","Microsoft YaHei",Tahoma,Arial,sans-serif;
+    background:radial-gradient(1100px 600px at 12% -10%,rgba(212,175,55,.14) 0%,transparent 60%),radial-gradient(900px 500px at 100% 0%,rgba(120,90,20,.18) 0%,transparent 55%),var(--bg)}
+  .wrap{max-width:820px;margin:0 auto}
+  .langs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+  .langs button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:9px 18px;border-radius:999px;font-size:14px;cursor:pointer;backdrop-filter:blur(10px);transition:.25s}
+  .langs button:hover{border-color:var(--gold);transform:translateY(-1px)}
+  .langs button.on{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--gold3));color:#14100a;border-color:transparent;font-weight:700;box-shadow:0 6px 20px rgba(212,175,55,.3)}
+  .box{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:22px;padding:26px;margin-bottom:20px;backdrop-filter:blur(16px);box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+  .box::before{content:"";position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  h1,h2{text-align:center;margin:0 0 16px;font-weight:700}
+  h1{font-size:26px;background:linear-gradient(90deg,var(--gold3),var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.02em}
+  h2{font-size:18px;color:var(--gold2)}
+  input{display:block;margin:16px auto 22px;font-size:28px;padding:10px;width:190px;text-align:center;color:var(--gold2);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;outline:none;transition:.2s}
+  input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.2)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:12px 10px;border-bottom:1px solid rgba(212,175,55,.12);text-align:start}
+  th{color:var(--gold);font-size:13px;font-weight:600;letter-spacing:.06em}
+  tr.main td{font-weight:700;background:rgba(212,175,55,.05)}
+  tr.sub td{color:var(--mute);font-size:14px}
+  tr.sub td:first-child{padding-inline-start:30px}
+  .num{font-variant-numeric:tabular-nums}
+  .note{font-size:12.5px;color:var(--mute);line-height:1.9}
+  .credit{text-align:center;margin-top:26px;font-size:12px;letter-spacing:.18em;color:var(--gold);opacity:.85}
+  .credit::before,.credit::after{content:"";display:inline-block;width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--gold));vertical-align:middle;margin:0 10px}
+  .credit::after{transform:scaleX(-1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="langs" id="langs"></div>
+
+<div class="box">
+  <h1 id="title"></h1>
+  <input id="year" type="number" value="1920">
+  <table>
+    <thead><tr><th id="th1"></th><th id="th2"></th><th id="th3"></th></tr></thead>
+    <tbody id="out"></tbody>
+  </table>
+</div>
+
+<div class="box">
+  <h2 id="liveTitle"></h2>
+  <table><tbody id="live"></tbody></table>
+</div>
+
+<div class="box note" id="note"></div>
+
+<div class="credit" id="credit"></div>
+
+</div>
+
+<script>
+const MIN_YEAR = 1900;
+const LAST_DATA_YEAR = 2025;
+const CUR_YEAR = new Date().getFullYear();
+
+const years = [1900, 1970, 2000, 2020, 2025];
+const world = [1619.6, 3695.4, 6148.9, 7841.0, 8192.0]; // millions
+
+const data = {
+  christianity: [558.3, 1216.1, 1987.9, 2519.5, 2645.3],
+  islam:        [200.3, 574.4, 1299.6, 1897.9, 2061.7],
+  hinduism:     [203.0, 467.4, 843.6, 1090.6, 1129.2],
+  buddhism:     [126.9, 233.4, 448.4, 531.1, 538.2],
+  judaism:      [11.7, 14.0, 12.9, 14.8, 15.4],
+  nonreligious: [3.3, 708.5, 782.9, 898.2, 906.6]
+};
+
+const sects = {
+  christianity: [["catholic",0.481],["easternOrth",0.110],["orientalOrth",0.023],["protestant",0.236],["independent",0.150]],
+  islam:        [["sunni",0.87],["shia",0.13]],
+  hinduism:     [["vaishnava",0.358],["shaiva",0.345],["shakta",0.274],["hinduOther",0.023]],
+  buddhism:     [["mahayana",0.55],["theravada",0.35],["vajrayana",0.10]],
+  judaism:      [["jOrthodox",0.40],["jReform",0.30],["jConservative",0.20],["jOther",0.10]]
+};
+
+const T = {
+  ar: {dir:"rtl", locale:"ar", label:"العربية",
+    title:(a,b)=>`معتنقو الأديان من ${a} إلى ${b}`,
+    th:["الديانة","العدد","النسبة"], live:"العدّاد المباشر (تقديري)",
+    bad:(a,b)=>`اكتب سنة بين ${a} و${b}`,
+    credit:"المطوّر: محمد القدّور",
+    unit:{b:"مليار",m:"مليون"},
+    n:{christianity:"المسيحية",islam:"الإسلام",hinduism:"الهندوسية",buddhism:"البوذية",judaism:"اليهودية",nonreligious:"اللادينيون",
+       catholic:"الكاثوليك",easternOrth:"الأرثوذكس الشرقيون",orientalOrth:"الأرثوذكس المشرقيون",protestant:"البروتستانت",independent:"المستقلون وغيرهم",
+       sunni:"السنة",shia:"الشيعة",
+       vaishnava:"الفيشنوية",shaiva:"الشيفية",shakta:"الشاكتية",hinduOther:"طوائف أخرى",
+       mahayana:"الماهايانا",theravada:"الثيرافادا",vajrayana:"الفاجرايانا",
+       jOrthodox:"الأرثوذكس",jReform:"الإصلاحيون",jConservative:"المحافظون",jOther:"طوائف أخرى"},
+    note:"المصدر: قاعدة بيانات المسيحية العالمية (Gordon-Conwell) لسنوات 1900 و1970 و2000 و2020 و2025. السنوات بينها تقديرية، وما بعد 2025 يفترض استمرار معدل نمو 2020-2025. الطوائف نسب تقريبية ثابتة من إجمالي كل ديانة ولا تعكس تغيرها عبر التاريخ. نسب اليهودية تقدير تقريبي جداً."},
+  en: {dir:"ltr", locale:"en", label:"English",
+    title:(a,b)=>`Religious adherents, ${a} to ${b}`,
+    th:["Religion","Number","Share"], live:"Live counter (estimate)",
+    bad:(a,b)=>`Enter a year between ${a} and ${b}`,
+    credit:"Developer: Mohammad Al-Qaddour",
+    unit:{b:"billion",m:"million"},
+    n:{christianity:"Christianity",islam:"Islam",hinduism:"Hinduism",buddhism:"Buddhism",judaism:"Judaism",nonreligious:"Non-religious",
+       catholic:"Catholic",easternOrth:"Eastern Orthodox",orientalOrth:"Oriental Orthodox",protestant:"Protestant",independent:"Independent & other",
+       sunni:"Sunni",shia:"Shia",
+       vaishnava:"Vaishnavism",shaiva:"Shaivism",shakta:"Shaktism",hinduOther:"Other traditions",
+       mahayana:"Mahayana",theravada:"Theravada",vajrayana:"Vajrayana",
+       jOrthodox:"Orthodox",jReform:"Reform",jConservative:"Conservative",jOther:"Other"},
+    note:"Source: World Christian Database (Gordon-Conwell) for 1900, 1970, 2000, 2020 and 2025. Years in between are interpolated; years after 2025 assume the 2020-2025 growth rate continues. Denominations are fixed approximate shares of each religion's total and do not reflect change over time. Judaism shares are a very rough estimate."},
+  zh: {dir:"ltr", locale:"zh", label:"中文",
+    title:(a,b)=>`各宗教信徒人数（${a}—${b}）`,
+    th:["宗教","人数","比例"], live:"实时计数器（估算）",
+    bad:(a,b)=>`请输入 ${a} 到 ${b} 之间的年份`,
+    credit:"开发者：穆罕默德·卡杜尔",
+    unit:{b:"十亿",m:"百万"},
+    n:{christianity:"基督教",islam:"伊斯兰教",hinduism:"印度教",buddhism:"佛教",judaism:"犹太教",nonreligious:"无宗教信仰",
+       catholic:"天主教",easternOrth:"东正教",orientalOrth:"东方正统教会",protestant:"新教",independent:"独立教会及其他",
+       sunni:"逊尼派",shia:"什叶派",
+       vaishnava:"毗湿奴派",shaiva:"湿婆派",shakta:"沙克蒂派",hinduOther:"其他流派",
+       mahayana:"大乘佛教",theravada:"上座部佛教",vajrayana:"金刚乘",
+       jOrthodox:"正统派",jReform:"改革派",jConservative:"保守派",jOther:"其他"},
+    note:"来源：世界基督教数据库（Gordon-Conwell），涵盖 1900、1970、2000、2020 和 2025 年。其余年份为插值估算；2025 年之后假设 2020-2025 的增长率持续。各派别为各宗教总数的固定近似比例，不反映随时间的变化。犹太教比例仅为粗略估计。"},
+  he: {dir:"rtl", locale:"he", label:"עברית",
+    title:(a,b)=>`מאמיני הדתות בין ${a} ל-${b}`,
+    th:["דת","מספר","אחוז"], live:"מונה חי (הערכה)",
+    bad:(a,b)=>`הזינו שנה בין ${a} ל-${b}`,
+    credit:"המפתח: מוחמד אל-קדור",
+    unit:{b:"מיליארד",m:"מיליון"},
+    n:{christianity:"נצרות",islam:"אִסלאם",hinduism:"הינדואיזם",buddhism:"בודהיזם",judaism:"יהדות",nonreligious:"ללא דת",
+       catholic:"קתולים",easternOrth:"אורתודוקסים מזרחיים",orientalOrth:"אורתודוקסים אוריינטליים",protestant:"פרוטסטנטים",independent:"עצמאיים ואחרים",
+       sunni:"סונים",shia:"שיעים",
+       vaishnava:"ווישנאויזם",shaiva:"שיוואיזם",shakta:"שקטיזם",hinduOther:"זרמים אחרים",
+       mahayana:"מאהאיאנה",theravada:"תראוואדה",vajrayana:"ואג'ריאנה",
+       jOrthodox:"אורתודוקסים",jReform:"רפורמים",jConservative:"קונסרבטיבים",jOther:"אחרים"},
+    note:"מקור: מסד הנתונים הנוצרי העולמי (Gordon-Conwell) לשנים 1900, 1970, 2000, 2020 ו-2025. שנים שביניהן מחושבות באופן משוער; אחרי 2025 ההנחה היא שקצב הצמיחה של 2020-2025 נמשך. הזרמים הם אחוזים משוערים קבועים מסך כל דת ואינם משקפים שינוי במשך הזמן. האחוזים של היהדות הם הערכה גסה מאוד."}
+};
+
+let lang = "ar";
+try { lang = localStorage.getItem("lang") || "ar"; } catch (e) {}
+if (!T[lang]) lang = "ar";
+
+function interp(a, y) {
+  if (y >= LAST_DATA_YEAR) {
+    return a[4] + (a[4] - a[3]) / 5 * (y - LAST_DATA_YEAR);
+  }
+  for (let i = 0; i < years.length - 1; i++) {
+    if (y >= years[i] && y <= years[i+1]) {
+      return a[i] + (y - years[i]) / (years[i+1] - years[i]) * (a[i+1] - a[i]);
+    }
+  }
+}
+
+function fmt(m) {
+  const t = T[lang];
+  if (m >= 1000) return (m/1000).toFixed(2) + " " + t.unit.b;
+  return m.toFixed(1) + " " + t.unit.m;
+}
+
+function show() {
+  const t = T[lang];
+  const y = Number(document.getElementById("year").value);
+  const out = document.getElementById("out");
+  if (!y || y < MIN_YEAR || y > CUR_YEAR) {
+    out.innerHTML = `<tr><td colspan="3">${t.bad(MIN_YEAR, CUR_YEAR)}</td></tr>`;
+    return;
+  }
+  const w = interp(world, y);
+  let html = "";
+  for (const key in data) {
+    const v = interp(data[key], y);
+    html += `<tr class="main"><td>${t.n[key]}</td><td class="num">${fmt(v)}</td><td class="num">${(v / w * 100).toFixed(1)}%</td></tr>`;
+    if (sects[key]) {
+      for (const [sKey, share] of sects[key]) {
+        html += `<tr class="sub"><td>${t.n[sKey]}</td><td class="num">${fmt(v * share)}</td><td class="num">${(v * share / w * 100).toFixed(1)}%</td></tr>`;
+      }
+    }
+  }
+  out.innerHTML = html;
+}
+
+function live() {
+  const t = T[lang];
+  const passed = (Date.now() - Date.UTC(2025, 6, 1)) / (365.25 * 24 * 3600 * 1000);
+  let html = "";
+  for (const key in data) {
+    const a = data[key];
+    const perYear = (a[4] - a[3]) / 5;
+    const now = (a[4] + perYear * passed) * 1e6;
+    html += `<tr><td>${t.n[key]}</td><td class="num">${Math.floor(now).toLocaleString("en-US")}</td></tr>`;
+  }
+  document.getElementById("live").innerHTML = html;
+}
+
+function applyLang() {
+  const t = T[lang];
+  document.documentElement.lang = t.locale;
+  document.documentElement.dir = t.dir;
+  document.title = t.title(MIN_YEAR, CUR_YEAR);
+  document.getElementById("title").textContent = t.title(MIN_YEAR, CUR_YEAR);
+  document.getElementById("th1").textContent = t.th[0];
+  document.getElementById("th2").textContent = t.th[1];
+  document.getElementById("th3").textContent = t.th[2];
+  document.getElementById("liveTitle").textContent = t.live;
+  document.getElementById("note").textContent = t.note;
+  document.getElementById("credit").textContent = t.credit;
+  document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  try { localStorage.setItem("lang", lang); } catch (e) {}
+  show();
+  live();
+}
+
+const langBox = document.getElementById("langs");
+for (const code in T) {
+  const b = document.createElement("button");
+  b.textContent = T[code].label;
+  b.dataset.l = code;
+  b.addEventListener("click", () => { lang = code; applyLang(); });
+  langBox.appendChild(b);
+}
+
+const yi = document.getElementById("year");
+yi.min = MIN_YEAR; yi.max = CUR_YEAR;
+yi.addEventListener("input", show);
+applyLang();
+setInterval(live, 1000);
+</script>
+</body>
+</html>
